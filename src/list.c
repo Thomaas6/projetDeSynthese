@@ -63,31 +63,55 @@ void set_predecessor(struct list_node_t * node, struct list_node_t * newPredeces
  ********************************************************************/
 
 struct list_t * new_list() {
-	// TO DO
+	struct list_t * L = malloc(sizeof(struct list_t));
+	assert(L);
+	L->head = NULL;
+	L->size = 0;
+	L->tail = NULL;
+	return(L);
+	//A CHECK
 }
 
 int list_is_empty(const struct list_t * L) {
-	// TO DO
+	assert(L);
+	if (L->head == 0){
+		return 1;
+	
+	}
+	return 0;
+	//A CHECK
+
 }
 
 unsigned int get_list_size(const struct list_t * L) {
-	// TO DO
+	assert(L);
+	return(L->size);
+	//A CHECK
 }
 
 struct list_node_t * get_list_head(const struct list_t * L) {
-	// TO DO
+	assert(L);
+	return(L->head);
+	//A CHECK
 }
 
 struct list_node_t * get_list_tail(const struct list_t * L) {
-	// TO DO
+	assert(L);
+	return(L->tail);
+	//A CHECK
 }
 
 void increase_list_size(struct list_t * L) {
-	// TO DO
+	assert(L);
+	++L->size;
+	//A CHECK
 }
 
 void decrease_list_size(struct list_t * L) {
-	// TO DO
+	assert(L);
+	assert(L->size>0);
+	--L->size;
+	//A CHECK
 }
 
 void set_list_size(struct list_t * L, unsigned int newSize) {
@@ -123,19 +147,45 @@ void list_insert_after(struct list_t * L, void * data, struct list_node_t * node
 }
 
 void * list_remove_first(struct list_t * L) {
-	// TO DO
+	assert(L);
+	assert(!list_is_empty(L));
+	struct list_node_t * retire = L->head;
+	void * data = retire->data;
+	L->head = retire->successor;
+	if (L->head != NULL) L->head->predecessor = NULL; 
+	else L->tail = NULL; 
+	free(retire);
+	decrease_list_size(L);
+	return(data);
+	//A CHECK
 }
 
+
 void * list_remove_last(struct list_t * L) {
-	// TO DO
+	assert(L);
+	assert(!list_is_empty(L));
+	struct list_node_t * retire = L->tail;
+	void * data = retire->data;
+	L->tail = retire->predecessor;
+	if (L->tail != NULL) L->tail->successor = NULL; 
+	else L->head = NULL; 
+	free(retire);
+	decrease_list_size(L);
+	return(data);
+	//A CHECK
 }
 
 void * list_remove_node(struct list_t * L, struct list_node_t * node) {
-	// TO DO
+	//TO DO
 }
 
 void list_swap_nodes_data(struct list_node_t * node1, struct list_node_t * node2) {
-	// TO DO
+	assert(node1);
+	assert(node2);
+	void * temp = node1->data;
+	node1->data = node2->data;
+	node2->data = temp;
+	//A CHECK
 }
 
 int list_data_exist(struct list_t * L, void * data) {
