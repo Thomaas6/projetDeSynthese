@@ -22,31 +22,40 @@
  * @return le nouveau noeud créé
  */
 static struct heap_node_t * new_heap_node(unsigned long key, void * data) {
-	// TO DO
+	static struct heap_node_t * p;
+	p->data = data;
+	p->key = key;
+	return p;
 }
 
 unsigned long get_heap_node_key(const struct heap_node_t * node) {
-	// TO DO
+	assert(node->data != NULL);
+	return node->key;
 }
 
 void * get_heap_node_data(const struct heap_node_t * node) {
-	// TO DO
+	assert(node->data != NULL);
+	return node->data;
 }
 
 unsigned int get_heap_node_dict_position(const struct heap_node_t * node) {
-	// TO DO
+	assert(node->data != NULL);
+	return node->dict_position;
 }
 
 void set_heap_node_key(struct heap_node_t * node, unsigned long newKey) {
-	// TO DO
+	assert(node->data != NULL);
+	node->key = newKey;
 }
 
 void set_heap_node_data(struct heap_node_t * node, void * newData) {
-	// TO DO
+	assert(node->data != NULL);
+	node->key = newData;
 }
 
 void set_heap_node_dict_position(struct heap_node_t * node, unsigned int newPosition){
-	// TO DO
+	assert(node->data != NULL);
+	node->key = newPosition;
 }
 
 //void view_heap_node(const struct heap_node_t * node, void (*viewData)(const void *)) {}
@@ -119,29 +128,34 @@ struct dyn_table_t * get_heap_dictionary(const struct heap_t * H) {
 
 // N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 unsigned int list_heap_insert(struct heap_t * H, unsigned long key, void * data) {
-    // TO DO
+	assert(H->heap != NULL);
+    return H->heap_insert(H,key,data);
 }
 
 // N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 struct heap_node_t * list_heap_extract_min(struct heap_t * H) {
-	// TO DO
+	assert(H->heap != NULL);
+	return H->heap_extract_min(H);
+	
 }
 
 // N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 void list_heap_increase_priority(struct heap_t * H, unsigned int dict_position, unsigned long newKey) {
-	// TO DO
+	H->heap_increase_priority(H,dict_position,newKey);
 }
 
 int list_heap_is_empty(const void * H) {
-	// TO TO
+	assert (H == NULL);
+	const struct heap_t *heap = H;
+	return heap->heap_is_empty(heap);
 }
 
 void view_list_heap(const struct heap_t * H, void (*viewHeapNode)(const void *)) {
-	// TO DO
+	H->view_heap(H,viewHeapNode);
 }
 
 void delete_list_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
-	// TO DO
+	H->delete_heap(H,freeHeapNode);
 }
 
 
