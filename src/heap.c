@@ -176,7 +176,6 @@ void delete_list_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
  * @param[in] position
  */
 static void dyn_table_heap_update_upwards(struct heap_t * H, unsigned int position) {
-	// TO TO 
 }
 
 /**
@@ -190,36 +189,136 @@ static void dyn_table_heap_update_upwards(struct heap_t * H, unsigned int positi
  * @param[in] position
  */
 static void dyn_table_heap_update_downwards(struct heap_t * H, unsigned int position) {
-	// TO DO
+
 }
 
-// N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 unsigned int dyn_table_heap_insert(struct heap_t * H, unsigned long key, void * data) {
-	// TO DO
+
+    struct dyn_table_t * heap = (struct dyn_table_t *) H->heap;
+    struct heap_node_t * node = malloc(sizeof(struct heap_node_t));
+    unsigned int dict_position = get_dyn_table_used(H->dict);
+
+    node->key = key;
+    node->data = data;
+    node->dict_position = dict_position;
+    int * position = malloc(sizeof(int));
+
+    *position = get_dyn_table_used(heap);
+
+    dyn_table_insert(H->dict, position);
+    dyn_table_insert(heap, node);
+
+    unsigned int i = get_dyn_table_used(heap) - 1;
+
+    while (i > 0) {
+        unsigned int parent = (i - 1) / 2;
+        struct heap_node_t * parent_node =(struct heap_node_t *) get_dyn_table_data(heap, parent);
+        struct heap_node_t * current_node =(struct heap_node_t *) get_dyn_table_data(heap, i);
+        if (parent_node->key <= current_node->key) {
+            break;
+        }
+        dyn_table_swap_nodes_data(heap, parent, i);
+
+        parent_node = (struct heap_node_t *)get_dyn_table_data(heap, parent);
+
+        current_node = (struct heap_node_t *)get_dyn_table_data(heap, i);
+        int * parent_position =(int *) get_dyn_table_data(H->dict, parent_node->dict_position);
+        int * current_position =(int *) get_dyn_table_data(H->dict, current_node->dict_position);
+
+        *parent_position = parent;
+        *current_position = i;
+        i = parent;
+    }
+    return dict_position;
 }
 
-// N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 struct heap_node_t * dyn_table_heap_extract_min(struct heap_t * H) {
-	// TO DO
+    struct dyn_table_t * heap = H->heap;
+
+    if (dyn_table_is_empty(heap)){
+        return NULL;
+	}
+    struct heap_node_t * min = get_dyn_table_data(heap, 0);
+    unsigned int last = get_dyn_table_used(heap) - 1;
+    free(get_dyn_table_data(H->dict, min->dict_position));
+
+    if (last == 0) {
+        dyn_table_remove(heap);
+        dyn_table_remove(H->dict);
+        return min;
+    }
+    struct heap_node_t * node = get_dyn_table_data(heap, last);
+    set_dyn_table_data(heap, 0, node);
+    dyn_table_remove(heap);
+
+    *(int *)get_dyn_table_data(H->dict, node->dict_position) = 0;
+    unsigned int i = 0;
+    unsigned int size = get_dyn_table_used(heap);
+
+    while (2 * i + 1 < size) {
+        unsigned int child = 2 * i + 1;
+        if (child + 1 < size &&((struct heap_node_t *)get_dyn_table_data(heap, child + 1))->key < ((struct heap_node_t *)get_dyn_table_data(heap, child))->key){
+            child++;
+		}
+        struct heap_node_t * child_node = get_dyn_table_data(heap, child);
+        if (node->key <= child_node->key){
+            break;
+		}
+        dyn_table_swap_nodes_data(heap, i, child);
+        *(int *)get_dyn_table_data(H->dict, node->dict_position) = child;
+        *(int *)get_dyn_table_data(H->dict, child_node->dict_position) = i;
+        i = child;
+    }
+    return min;
 }
 
-// N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 void dyn_table_heap_increase_priority(struct heap_t * H, unsigned int dict_position, unsigned long newKey) {
-	// TO DO
+    struct dyn_table_t * heap = H->heap;
+    int pos = *(int *)get_dyn_table_data(H->dict, dict_position);
+    struct heap_node_t * node = get_dyn_table_data(heap, pos);
+
+    node->key = newKey;
+    while (pos > 0) {
+        unsigned int parent = (pos - 1) /2;
+        struct heap_node_t * parent_node = get_dyn_table_data(heap, parent);
+
+        if (parent_node->key <= node->key){
+            break;
+		}
+
+        dyn_table_swap_nodes_data(heap, pos, parent);
+
+        *(int *)get_dyn_table_data(H->dict, node->dict_position) = parent;
+        *(int *)get_dyn_table_data(H->dict, parent_node->dict_position) = pos;
+        pos =parent;
+    }
 }
 
 int dyn_table_heap_is_empty(const void * H) {
-	// TO DO
+    const struct heap_t * heap = H;
+    return dyn_table_is_empty(heap->heap);
 }
 
 void view_dyn_table_heap(const struct heap_t * H, void (*viewHeapNode)(const void *)) {
-	// TO DO
+    struct dyn_table_t * heap = H->heap;
+    for (unsigned int i = 0; i < get_dyn_table_used(heap); i++) {
+        viewHeapNode(get_dyn_table_data(heap, i));
+    }
 }
 
 void delete_dyn_table_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
-	// TO DO
+    struct dyn_table_t * heap = H->heap;
+    for (unsigned int i = 0; i < get_dyn_table_used(heap); i++) {
+        struct heap_node_t * node = get_dyn_table_data(heap, i);
+        if (freeHeapNode != NULL){
+            freeHeapNode(node->data);
+        free(node);
+		}
+    }
+    delete_dyn_table(heap, NULL);
+    delete_dyn_table(H->dict, free);
+    free(H);
 }
-
 /**********************************************************************************
  * COMPLETE BINARY TREE HEAP
  **********************************************************************************/
@@ -242,9 +341,24 @@ void delete_dyn_table_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
  * @param[in] node
  */
 static void tree_heap_update_upwards(struct heap_t * H, unsigned int position, struct tree_node_t * node) {
-	// TO DO
-}
+    struct tree_t * T = H->heap;
+    while (position > 0) {
+        unsigned int parent_pos = (position - 1) / 2;
+        struct tree_node_t * parent = tree_find_node(T, parent_pos);
+        struct heap_node_t * n = node->data;
+        struct heap_node_t * p = parent->data;
+        if (p->key <= n->key){
+            break;
+		}
+        tree_swap_nodes_data(node, parent);
 
+        *(int *)get_dyn_table_data(H->dict, n->dict_position) = parent_pos;
+        *(int *)get_dyn_table_data(H->dict, p->dict_position) = position;
+
+        position = parent_pos;
+        node = parent;
+    }
+}
 /**
  * Corrige la position du nœud \p node en le comparant avec ses fils
  * et en l'échangeant avec le fils de la plus grande priorité si nécessaire.
@@ -258,32 +372,109 @@ static void tree_heap_update_upwards(struct heap_t * H, unsigned int position, s
  * @param[in] node
  */
 static void tree_heap_update_downwards(struct heap_t * H, struct tree_node_t * node) {
-	// TO DO
+    struct tree_t * T = H->heap;
+    unsigned int pos = *(int *)get_dyn_table_data(H->dict, ((struct heap_node_t *)node->data)->dict_position);
+    unsigned int size = get_tree_size(T);
+    unsigned int left = 2 * pos + 1;
+    unsigned int right = 2 * pos + 2;
+    if (left >= size){
+        return;
+	}
+    struct tree_node_t * child = tree_find_node(T, left);
+
+    if (right < size) {
+        struct tree_node_t * right_node = tree_find_node(T, right);
+        if (((struct heap_node_t *)right_node->data)->key < ((struct heap_node_t *)child->data)->key){
+            child = right_node;
+		}
+    }
+    struct heap_node_t * n = node->data;
+    struct heap_node_t * c = child->data;
+    if (n->key <= c->key){
+        return;
+	}
+    tree_swap_nodes_data(node, child);
+    *(int *)get_dyn_table_data(H->dict, n->dict_position) = (int)(child == tree_find_node(T, left) ? left : right);
+    *(int *)get_dyn_table_data(H->dict, c->dict_position) = pos;
+    tree_heap_update_downwards(H, child);
 }
 
-// N'oubliez pas à mettre à jour le dictionnaire, si besoin !
+
 unsigned int tree_heap_insert(struct heap_t * H, unsigned long key, void * data) {
-	// TO DO
+    struct tree_t * T = H->heap;
+    unsigned int dict_position = get_dyn_table_used(H->dict);
+    unsigned int position = get_tree_size(T);
+    struct heap_node_t * node = malloc(sizeof(struct heap_node_t));
+    node->key = key;
+    node->data = data;
+    node->dict_position = dict_position;
+    int * pos = malloc(sizeof(int));
+    *pos = position;
+    dyn_table_insert(H->dict, pos);
+    tree_insert(T, node);
+    tree_heap_update_upwards(H, position, tree_find_node(T, position));
+    return dict_position;
 }
 
-// N'oubliez pas à mettre à jour le dictionnaire, si besoin !
-struct heap_node_t * tree_heap_extract_min(struct heap_t *H) {
-	// TO DO
+struct heap_node_t * tree_heap_extract_min(struct heap_t * H) {
+    struct tree_t * T = H->heap;
+    if (tree_is_empty(T)){
+        return NULL;
+	}
+    struct heap_node_t * min = get_tree_node_data(get_tree_root(T));
+    unsigned int last = get_tree_size(T) - 1;
+    free(get_dyn_table_data(H->dict, min->dict_position));
+    set_dyn_table_data(H->dict, min->dict_position, NULL);
+    if (last == 0) {
+        tree_remove(T);
+        return min;
+    }
+    struct tree_node_t * last_node = tree_find_node(T, last);
+    tree_swap_nodes_data(get_tree_root(T), last_node);
+    tree_remove(T);
+    struct heap_node_t * root = get_tree_node_data(get_tree_root(T));
+    *(int *)get_dyn_table_data(H->dict, root->dict_position) = 0;
+    tree_heap_update_downwards(H, get_tree_root(T));
+    return min;
 }
 
-// N'oubliez pas à mettre à jour le dictionnaire, si besoin !
-void tree_heap_increase_priority(struct heap_t * H, unsigned int dict_position, unsigned long newKey) {
-	// TO DO
+
+void tree_heap_increase_priority(struct heap_t * H, unsigned int dict_position, unsigned long newKey){
+    struct tree_t * T = H->heap;
+    int position = *(int *)get_dyn_table_data(H->dict, dict_position);
+    struct tree_node_t * node = tree_find_node(T, position);
+    struct heap_node_t * n = node->data;
+    unsigned long oldKey = n->key;
+    n->key = newKey;
+    if (newKey < oldKey){
+        tree_heap_update_upwards(H, position, node);
+	}
+    else if (newKey > oldKey){
+        tree_heap_update_downwards(H, node);
+	}
 }
 
 int tree_heap_is_empty(const void * H) {
-	// TO DO
+    const struct heap_t * heap = H;
+    return tree_is_empty(heap->heap);
 }
 
-void view_tree_heap(const struct heap_t * H, void (*viewHeapNode)(const void *)) {
-	// TO DO
+
+void view_tree_heap(const struct heap_t * H, void (*viewHeapNode)(const void *)){
+    view_tree(H->heap, viewHeapNode, 0);
 }
 
-void delete_tree_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
-	// TO DO
+
+void delete_tree_heap(struct heap_t * H, void (*freeHeapNode)(void *)){
+    struct tree_t * T = H->heap;
+    for (unsigned int i = 0; i < get_tree_size(T); i++) {
+        struct heap_node_t * node = get_tree_node_data(tree_find_node(T, i));
+        if (freeHeapNode != NULL){
+            freeHeapNode(node->data);
+		}
+        free(node);
+    }
+    delete_tree(T, NULL);
+    delete_dyn_table(H->dict, free);
+    free(H);
 }
