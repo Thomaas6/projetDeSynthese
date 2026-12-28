@@ -22,9 +22,11 @@
  * @return le nouveau noeud créé
  */
 static struct heap_node_t * new_heap_node(unsigned long key, void * data) {
-	static struct heap_node_t * p;
+	struct heap_node_t * p = malloc(sizeof(struct heap_node_t));
+	assert(p);
 	p->data = data;
 	p->key = key;
+	p->dict_position = 0;
 	return p;
 }
 
@@ -176,6 +178,22 @@ void delete_list_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
  * @param[in] position
  */
 static void dyn_table_heap_update_upwards(struct heap_t * H, unsigned int position) {
+    if (position == 0) return;
+
+    struct dyn_table_t * heap = H->heap;
+    unsigned int parent = (position - 1) / 2;
+    struct heap_node_t * node = get_dyn_table_data(heap, position);
+    struct heap_node_t * parent_node = get_dyn_table_data(heap, parent);
+
+    if (parent_node->key <= node->key){
+        return;
+    }
+
+    dyn_table_swap_nodes_data(heap, position, parent);
+    *(int *)get_dyn_table_data(H->dict, node->dict_position) = parent;
+    *(int *)get_dyn_table_data(H->dict, parent_node->dict_position) = position;
+
+    dyn_table_heap_update_upwards(H, parent);   
 }
 
 /**
@@ -189,7 +207,30 @@ static void dyn_table_heap_update_upwards(struct heap_t * H, unsigned int positi
  * @param[in] position
  */
 static void dyn_table_heap_update_downwards(struct heap_t * H, unsigned int position) {
+ struct dyn_table_t * heap = H->heap;
+    unsigned int size = get_dyn_table_used(heap);
+    unsigned int child = 2 * position + 1;
+    if (child >= size) return;
 
+    struct heap_node_t * child_node = get_dyn_table_data(heap, child);
+    if (child + 1 < size){
+        struct heap_node_t * right = get_dyn_table_data(heap, child + 1);
+        if (right->key < child_node->key){
+            child++;
+            child_node = right;
+        }
+    }
+
+    struct heap_node_t * node = get_dyn_table_data(heap, position);
+    if (node->key <= child_node->key){
+        return;
+    }
+
+    dyn_table_swap_nodes_data(heap, position, child);
+    *(int *)get_dyn_table_data(H->dict, node->dict_position) = child;
+    *(int *)get_dyn_table_data(H->dict, child_node->dict_position) = position;
+
+    dyn_table_heap_update_downwards(H, child);   
 }
 
 unsigned int dyn_table_heap_insert(struct heap_t * H, unsigned long key, void * data) {
