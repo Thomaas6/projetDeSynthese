@@ -130,36 +130,63 @@ struct dyn_table_t * get_heap_dictionary(const struct heap_t * H) {
 
 // N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 unsigned int list_heap_insert(struct heap_t * H, unsigned long key, void * data) {
-	assert(H->heap != NULL);
-    return H->heap_insert(H,key,data);
+	struct list_t * L = get_heap(H);
+	struct heap_node_t * node = new_heap_node(key, data);
+	unsigned int dict_position = get_dyn_table_used(H->dict);
+	set_heap_node_dict_position(node, dict_position);
+
+	// On part de la fin et on recule tant que les clés sont plus grandes
+	struct list_node_t * curr = get_list_tail(L);
+	while (curr != NULL && get_heap_node_key(get_list_node_data(curr)) > key)
+		curr = get_predecessor(curr);
+
+	if (curr == NULL) { // aucune clé plus petite : node devient le premier
+		list_insert_first(L, node);
+		dyn_table_insert(H->dict, get_list_head(L));
+	} else {
+		list_insert_after(L, node, curr);
+		dyn_table_insert(H->dict, get_successor(curr));
+	}
+	return dict_position;
 }
 
 // N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 struct heap_node_t * list_heap_extract_min(struct heap_t * H) {
-	assert(H->heap != NULL);
-	return H->heap_extract_min(H);
-	
+	struct heap_node_t * min = list_remove_first(get_heap(H));
+	set_dyn_table_data(H->dict, get_heap_node_dict_position(min), NULL);
+	return min;
+
 }
 
 // N'oubliez pas à mettre à jour le dictionnaire, si besoin !
 void list_heap_increase_priority(struct heap_t * H, unsigned int dict_position, unsigned long newKey) {
-	H->heap_increase_priority(H,dict_position,newKey);
+		struct list_node_t * curr = get_dyn_table_data(H->dict, dict_position);
+	set_heap_node_key(get_list_node_data(curr), newKey);
+
+	// On avance vers la tête tant que l'élément d'avant a une clé plus grande
+	struct list_node_t * prev = get_predecessor(curr);
+	while (prev != NULL && get_heap_node_key(get_list_node_data(prev)) > newKey) {
+		struct heap_node_t * prev_node = get_list_node_data(prev);
+		list_swap_nodes_data(prev, curr);
+		dyn_table_swap_nodes_data(H->dict, dict_position, get_heap_node_dict_position(prev_node));
+		curr = prev;
+		prev = get_predecessor(curr);
+	}
 }
 
 int list_heap_is_empty(const void * H) {
-	assert (H == NULL);
-	const struct heap_t *heap = H;
-	return heap->heap_is_empty(heap);
+	return list_is_empty(get_heap(H));
 }
 
 void view_list_heap(const struct heap_t * H, void (*viewHeapNode)(const void *)) {
-	H->view_heap(H,viewHeapNode);
+	view_list(get_heap(H), viewHeapNode);
 }
 
 void delete_list_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
-	H->delete_heap(H,freeHeapNode);
+	delete_list(get_heap(H), freeHeapNode);
+	delete_dyn_table(H->dict, NULL);
+	free(H);
 }
-
 
 
 
@@ -207,7 +234,7 @@ static void dyn_table_heap_update_upwards(struct heap_t * H, unsigned int positi
  * @param[in] position
  */
 static void dyn_table_heap_update_downwards(struct heap_t * H, unsigned int position) {
- struct dyn_table_t * heap = H->heap;
+    struct dyn_table_t * heap = H->heap;
     unsigned int size = get_dyn_table_used(heap);
     unsigned int child = 2 * position + 1;
     if (child >= size) return;
@@ -220,12 +247,10 @@ static void dyn_table_heap_update_downwards(struct heap_t * H, unsigned int posi
             child_node = right;
         }
     }
-
     struct heap_node_t * node = get_dyn_table_data(heap, position);
     if (node->key <= child_node->key){
         return;
     }
-
     dyn_table_swap_nodes_data(heap, position, child);
     *(int *)get_dyn_table_data(H->dict, node->dict_position) = child;
     *(int *)get_dyn_table_data(H->dict, child_node->dict_position) = position;
@@ -278,14 +303,14 @@ struct heap_node_t * dyn_table_heap_extract_min(struct heap_t * H) {
 
     if (dyn_table_is_empty(heap)){
         return NULL;
-	}
+    }
     struct heap_node_t * min = get_dyn_table_data(heap, 0);
     unsigned int last = get_dyn_table_used(heap) - 1;
     free(get_dyn_table_data(H->dict, min->dict_position));
+    set_dyn_table_data(H->dict, min->dict_position, NULL);
 
     if (last == 0) {
         dyn_table_remove(heap);
-        dyn_table_remove(H->dict);
         return min;
     }
     struct heap_node_t * node = get_dyn_table_data(heap, last);
@@ -300,11 +325,11 @@ struct heap_node_t * dyn_table_heap_extract_min(struct heap_t * H) {
         unsigned int child = 2 * i + 1;
         if (child + 1 < size &&((struct heap_node_t *)get_dyn_table_data(heap, child + 1))->key < ((struct heap_node_t *)get_dyn_table_data(heap, child))->key){
             child++;
-		}
+        }
         struct heap_node_t * child_node = get_dyn_table_data(heap, child);
         if (node->key <= child_node->key){
             break;
-		}
+        }
         dyn_table_swap_nodes_data(heap, i, child);
         *(int *)get_dyn_table_data(H->dict, node->dict_position) = child;
         *(int *)get_dyn_table_data(H->dict, child_node->dict_position) = i;
@@ -351,10 +376,8 @@ void delete_dyn_table_heap(struct heap_t * H, void (*freeHeapNode)(void *)) {
     struct dyn_table_t * heap = H->heap;
     for (unsigned int i = 0; i < get_dyn_table_used(heap); i++) {
         struct heap_node_t * node = get_dyn_table_data(heap, i);
-        if (freeHeapNode != NULL){
-            freeHeapNode(node->data);
-        free(node);
-		}
+        if (freeHeapNode != NULL)
+            freeHeapNode(node);
     }
     delete_dyn_table(heap, NULL);
     delete_dyn_table(H->dict, free);
@@ -461,7 +484,7 @@ struct heap_node_t * tree_heap_extract_min(struct heap_t * H) {
     struct tree_t * T = H->heap;
     if (tree_is_empty(T)){
         return NULL;
-	}
+    }
     struct heap_node_t * min = get_tree_node_data(get_tree_root(T));
     unsigned int last = get_tree_size(T) - 1;
     free(get_dyn_table_data(H->dict, min->dict_position));
@@ -510,10 +533,8 @@ void delete_tree_heap(struct heap_t * H, void (*freeHeapNode)(void *)){
     struct tree_t * T = H->heap;
     for (unsigned int i = 0; i < get_tree_size(T); i++) {
         struct heap_node_t * node = get_tree_node_data(tree_find_node(T, i));
-        if (freeHeapNode != NULL){
-            freeHeapNode(node->data);
-		}
-        free(node);
+        if (freeHeapNode != NULL)
+            freeHeapNode(node);
     }
     delete_tree(T, NULL);
     delete_dyn_table(H->dict, free);
