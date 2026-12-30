@@ -19,7 +19,8 @@
  */
 static struct list_node_t * new_list_node(void * data) {
 	struct list_node_t * node = malloc(sizeof(struct list_node_t)); // Alloue et crée un noeud  
-
+	if (node == NULL)
+		ShowMessage("list:new_list_node : The memory is full", 1);
 	node->data = data; // Initialise le noeud
 
 	node->predecessor = NULL; 
@@ -124,155 +125,138 @@ void set_list_size(struct list_t * L, unsigned int newSize){
 void set_list_head(struct list_t * L, struct list_node_t * newHead){
 	assert(L);
 	L->head=newHead;
-	newHead->predecessor=NULL;
 }
 
 void set_list_tail(struct list_t * L, struct list_node_t * newTail) {
 	assert(L);
 	L->tail=newTail;
-	newTail->successor =NULL;
-
 }
 
 void delete_list(struct list_t * L, void (*freeData)(void *)) {
 	assert(L);
-	assert(freeData);
-    struct list_node_t * node = L->head;
-    while (node != NULL) {
-        struct list_node_t * suivant = node->successor;
-        if (node->data != NULL) {
-            freeData(node->data);
-        }
-        free(node);
-        node = suivant;
-    }
-    free(L);
+	struct list_node_t * node = get_list_head(L);
+	while (node != NULL) {
+		struct list_node_t * suivant = get_successor(node);
+		if (freeData != NULL)
+			freeData(get_list_node_data(node));
+		free(node);
+		node = suivant;
+	}
+	free(L);
 }
 
 void view_list(const struct list_t * L, void (*viewData)(const void *)) {
 	assert(L);
-    assert(viewData);
-    struct list_node_t * node = L->head;
-    while (node != NULL) {
-        viewData(node->data);
-        node = node->successor;
-    }
+	assert(viewData);
+	struct list_node_t * node = get_list_head(L);
+	while (node != NULL) {
+		viewData(get_list_node_data(node));
+		node = get_successor(node);
+	}
 }
 
 void list_insert_first(struct list_t * L, void * data) {
 	assert(L);
-	struct list_node_t *node = new_list_node(data);
-	assert(node);
-	node->successor=L->head;
-	if(L->head!=NULL){
-		L->head->predecessor=node;
-	}else{                                 //si head est null alors la liste est vide donc L->tail=L->head
-		L->tail=node;
-	}
-	L->head=node;
+	struct list_node_t * node = new_list_node(data);
+	set_successor(node, get_list_head(L));
+	if (get_list_head(L) != NULL)
+		set_predecessor(get_list_head(L), node);
+	else // la liste etait vide : node est aussi le dernier
+		set_list_tail(L, node);
+	set_list_head(L, node);
 	increase_list_size(L);
-
 }
 
 void list_insert_last(struct list_t * L, void * data) {
 	assert(L);
 	struct list_node_t * node = new_list_node(data);
-	assert(node);
-	node->predecessor=L->tail;
-	if (L->tail != NULL) {
-        L->tail->successor =node;
-    } else {                              //si tail est null alors la liste est vide donc L->tail=L->head                      
-        L->head=node; 
-    }
-	L->tail=node;
+	set_predecessor(node, get_list_tail(L));
+	if (get_list_tail(L) != NULL)
+		set_successor(get_list_tail(L), node);
+	else // la liste etait vide : node est aussi le premier
+		set_list_head(L, node);
+	set_list_tail(L, node);
 	increase_list_size(L);
 }
-
 
 void list_insert_after(struct list_t * L, void * data, struct list_node_t * node) {
 	assert(L);
-    assert(node);
-	if (node == L->tail) {
-        list_insert_last(L, data);
-        return;
-    }
+	assert(node);
+	if (node == get_list_tail(L)) {
+		list_insert_last(L, data);
+		return;
+	}
 	struct list_node_t * newNode = new_list_node(data);
-	assert (newNode);
-	newNode->predecessor=node;
-	newNode->successor=node->successor;
-	node->successor->predecessor = newNode; /* on va au voisin de droite de node et son nouveau voisin de gauche est mtn new_node*/
-	node->successor=newNode; 
+	set_predecessor(newNode, node);
+	set_successor(newNode, get_successor(node));
+	// le voisin de droite de node a maintenant newNode a sa gauche
+	set_predecessor(get_successor(node), newNode);
+	set_successor(node, newNode);
 	increase_list_size(L);
 }
-
 
 void * list_remove_first(struct list_t * L) {
 	assert(L);
 	assert(!list_is_empty(L));
-	struct list_node_t * retire = L->head;
-	void * data = retire->data;
-	L->head = retire->successor;
-	if (L->head != NULL) L->head->predecessor = NULL; 
-	else L->tail = NULL; 
+	struct list_node_t * retire = get_list_head(L);
+	void * data = get_list_node_data(retire);
+	set_list_head(L, get_successor(retire));
+	if (get_list_head(L) != NULL)
+		set_predecessor(get_list_head(L), NULL);
+	else // la liste est devenue vide
+		set_list_tail(L, NULL);
 	free(retire);
 	decrease_list_size(L);
-	return(data);
-	//A CHECK
+	return data;
 }
-
 
 void * list_remove_last(struct list_t * L) {
 	assert(L);
 	assert(!list_is_empty(L));
-	struct list_node_t * retire = L->tail;
-	void * data = retire->data;
-	L->tail = retire->predecessor;
-	if (L->tail != NULL) L->tail->successor = NULL; 
-	else L->head = NULL; 
+	struct list_node_t * retire = get_list_tail(L);
+	void * data = get_list_node_data(retire);
+	set_list_tail(L, get_predecessor(retire));
+	if (get_list_tail(L) != NULL)
+		set_successor(get_list_tail(L), NULL);
+	else // la liste est devenue vide
+		set_list_head(L, NULL);
 	free(retire);
 	decrease_list_size(L);
-	return(data);
-	//A CHECK
+	return data;
 }
 
 void * list_remove_node(struct list_t * L, struct list_node_t * node) {
 	assert(L);
-    assert(node);
+	assert(node);
+	if (node == get_list_head(L))
+		return list_remove_first(L);
+	if (node == get_list_tail(L))
+		return list_remove_last(L);
 
-    if (node == L->head) {
-        return list_remove_first(L);
-    }
-    if (node == L->tail) {
-        return list_remove_last(L);
-    }
-    void * data = node->data;
-
-    node->predecessor->successor = node->successor;
-    node->successor->predecessor = node->predecessor;
-
-    decrease_list_size(L);
-    free(node);
-
-    return data;
+	void * data = get_list_node_data(node);
+	// les deux voisins de node se relient entre eux
+	set_successor(get_predecessor(node), get_successor(node));
+	set_predecessor(get_successor(node), get_predecessor(node));
+	free(node);
+	decrease_list_size(L);
+	return data;
 }
 
 void list_swap_nodes_data(struct list_node_t * node1, struct list_node_t * node2) {
 	assert(node1);
 	assert(node2);
-	void * temp = node1->data;
-	node1->data = node2->data;
-	node2->data = temp;
-	//A CHECK
+	void * temp = get_list_node_data(node1);
+	set_list_node_data(node1, get_list_node_data(node2));
+	set_list_node_data(node2, temp);
 }
 
 int list_data_exist(struct list_t * L, void * data) {
 	assert(L);
-	struct list_node_t * node = L->head;
-	while(node!=NULL){
-		if(node->data==data){
+	struct list_node_t * node = get_list_head(L);
+	while (node != NULL) {
+		if (get_list_node_data(node) == data)
 			return 1;
-		}
-		node=node->successor;
+		node = get_successor(node);
 	}
 	return 0;
 }
