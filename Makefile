@@ -1,26 +1,35 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -g -Iinclude -std=c11 -MMD
+LDLIBS = -lm
 
-SRC = $(wildcard src/*.c)
-OBJ = $(SRC:src/%.c=build/%.o)
-DEP = $(OBJ:.o=.d)
+# Tous les .o, sauf les deux qui contiennent un main
+COMMUN = build/algo.o build/dyntable.o build/graph.o build/heap.o build/list.o build/tree.o build/util.o
 
-TARGET = build/main
+all: build/main
 
-all: $(TARGET)
+# Programme principal
+build/main: build/main.o $(COMMUN)
+	$(CC) $^ -o $@ $(LDLIBS)
 
-$(TARGET): $(OBJ)
-	$(CC) $(OBJ) -o $(TARGET)
+# Programme de mesure des temps (exercice 31)
+expe: build/expe.o $(COMMUN) | script
+	$(CC) $^ -o script/expe $(LDLIBS)
 
-build/%.o: src/%.c
+# Compiler un .c en .o
+build/%.o: src/%.c | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
--include $(DEP)
+# Creer les dossiers s'ils n'existent pas
+build script:
+	mkdir $@
 
+# make run in=graphe.txt out=solution.txt source=Metz heap=0
 run: all
-	./$(TARGET)
+	./build/main $(in) $(out) $(source) $(heap)
 
 clean:
-	rm -rf build/*.o build/*.d $(TARGET)
+	rm -rf build script/expe script/expe.exe
 
-.PHONY: all run clean
+-include $(wildcard build/*.d)
+
+.PHONY: all expe run clean
