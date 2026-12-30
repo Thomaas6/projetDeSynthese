@@ -51,13 +51,13 @@ void set_heap_node_key(struct heap_node_t * node, unsigned long newKey) {
 }
 
 void set_heap_node_data(struct heap_node_t * node, void * newData) {
-	assert(node->data != NULL);
-	node->key = newData;
+    assert(node);
+    node->data = newData;
 }
 
 void set_heap_node_dict_position(struct heap_node_t * node, unsigned int newPosition){
-	assert(node->data != NULL);
-	node->key = newPosition;
+    assert(node->data != NULL);
+    node->dict_position = newPosition;
 }
 
 //void view_heap_node(const struct heap_node_t * node, void (*viewData)(const void *)) {}

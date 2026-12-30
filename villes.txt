@@ -1,0 +1,33 @@
+10
+Metz
+Paris
+Lyon
+Nancy
+Reims
+Grenoble
+Valence
+Chambéry
+Dijon
+Besançon
+21
+Paris Reims 144
+Paris Nancy 309
+Paris Dijon 315
+Paris Lyon 466
+Paris Chambéry 565
+Reims Metz 191
+Reims Nancy 205
+Reims Dijon 291
+Metz Nancy 55
+Nancy Dijon 217
+Nancy Besançon 198
+Dijon Besançon 97
+Dijon Lyon 196
+Besançon Lyon 227
+Besançon Chambéry 262
+Lyon Chambéry 101
+Lyon Grenoble 106
+Lyon Valence 104
+Chambéry Grenoble 57
+Chambéry Valence 128
+Grenoble Valence 92
