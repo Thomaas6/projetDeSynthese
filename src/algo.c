@@ -38,7 +38,7 @@ void Dijkstra(graph G, const char * source_name, int heap_type) {
 		set_vertex_dict_position(V, ticket);
 	}
 	if (!depart_trouvee)
-		ShowMessage("algo:Dijkstra : The source does not exist in the graph", 1);
+		ShowMessage("ville de depart introuvable", 1);
 
 	while (!h->heap_is_empty(h)) {
 		// On sort du tas la ville la plus proche
@@ -108,7 +108,7 @@ void view_solution(graph G, const char * source_name) {
 void save_solution(const char * out_filename, graph G, const char * source_name) {
 	FILE * f = fopen(out_filename, "w");
 	if (f == NULL)
-		ShowMessage("algo:save_solution : Error while opening the output file", 1);
+		ShowMessage("Impossible d'ouvrir le fichier de sortie", 1);
 
 	fprintf(f, "%u\n", get_dyn_table_used(G));
 	fprintf(f, "%s\n", source_name);
